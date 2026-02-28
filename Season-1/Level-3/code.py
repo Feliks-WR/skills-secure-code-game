@@ -7,7 +7,9 @@ from flask import Flask, request
 
 ### Unrelated to the exercise -- Starts here -- Please ignore
 app = Flask(__name__)
-@app.route("/")
+
+
+@app.route("/")  # type: ignore
 def source():
     TaxPayer('foo', 'bar').get_tax_form_attachment(request.args["input"])
     TaxPayer('foo', 'bar').get_prof_picture(request.args["input"])
@@ -22,13 +24,13 @@ class TaxPayer:
         self.tax_form_attachment = None
 
     # returns the path of an optional profile picture that users can set
-    def get_prof_picture(self, path=None):
+    def get_prof_picture(self, path: str | None = None):
         # setting a profile picture is optional
-        if not path:
-            pass
+        if path is not str:
+            return None
 
         # defends against path traversal attacks
-        if path.startswith('/') or path.startswith('..'):
+        if not self.__is_valid(path):
             return None
 
         # builds path
@@ -47,9 +49,15 @@ class TaxPayer:
 
         if not path:
             raise Exception("Error: Tax form is required for all users")
+        
+        base_dir = os.path.dirname(os.path.abspath(__file__))
+        tax_form_path = os.path.normpath(os.path.join(base_dir, path))
 
-        with open(path, 'rb') as form:
+        if not tax_form_path.startswith(base_dir):
+            return None
+
+        with open(tax_form_path, 'rb') as form:
             tax_data = bytearray(form.read())
 
         # assume that tax data is returned on screen after this
-        return path
+        return tax_form_path
